@@ -37,7 +37,8 @@ public sealed class AjustarStockCommandHandler : ICommandHandler<AjustarStockCom
                 producto.Id,
                 command.Tipo,
                 command.Cantidad,
-                command.Motivo
+                command.Motivo,
+                usuarioId: command.UsuarioId
             );
 
             await repositorioMovimientoInventario.AgregarAsync(movimiento, cancellationToken);

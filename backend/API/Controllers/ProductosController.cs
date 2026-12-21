@@ -88,7 +88,7 @@ public sealed class ProductosController : ControllerBase
         CancellationToken cancellationToken
     )
     {
-        var result = await handler.Handle(command with { ProductoId = id }, cancellationToken);
+        var result = await handler.Handle(command with { ProductoId = id, UsuarioId = User.ObtenerUsuarioId() }, cancellationToken);
         return result.EsExitoso ? Results.NoContent() : CrearRespuestaError(result);
     }
 

@@ -8,5 +8,6 @@ public sealed record MovimientoInventarioDto(
     int StockAnterior,
     int StockResultante,
     DateTime Fecha,
-    string Observacion
+    string Observacion,
+    Guid? UsuarioId
 );

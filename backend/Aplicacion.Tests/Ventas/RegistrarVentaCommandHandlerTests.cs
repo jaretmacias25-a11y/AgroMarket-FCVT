@@ -146,11 +146,15 @@ public sealed class RegistrarVentaCommandHandlerTests
             new RegistrarVentaCommand(Guid.NewGuid(), MetodoPago.Credito, true, new[] { new DetalleRegistrarVentaCommand(producto.Id, 3, 8) }, cliente.Id),
             TestContext.Current.CancellationToken)).Valor;
 
+        var admin = Guid.NewGuid();
         var cancelar = new CambiarEstadoVentaCommandHandler(ventas, repoProductos, movimientos, creditos, asientos, uow);
-        var result = await cancelar.Handle(new CambiarEstadoVentaCommand(ventaId, EstadoVenta.Cancelada), TestContext.Current.CancellationToken);
+        var result = await cancelar.Handle(new CambiarEstadoVentaCommand(ventaId, EstadoVenta.Cancelada, admin), TestContext.Current.CancellationToken);
 
         Assert.True(result.EsExitoso);
         Assert.Equal(10, producto.Stock);
+        // Kardex: la venta queda a nombre del vendedor y la devolucion a nombre de quien cancelo
+        Assert.Equal(ventas.Ventas[0].UsuarioId, movimientos.Movimientos[0].UsuarioId);
+        Assert.Equal(admin, movimientos.Movimientos[^1].UsuarioId);
         Assert.Empty(creditos.Creditos);
         Assert.Equal(EstadoVenta.Cancelada, ventas.Ventas[0].Estado);
     }

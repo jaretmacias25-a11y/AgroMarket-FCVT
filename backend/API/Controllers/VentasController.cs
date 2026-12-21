@@ -55,7 +55,7 @@ public sealed class VentasController : ControllerBase
     public async Task<IResult> Actualizar(Guid id, ActualizarVentaCommand command, ICommandHandler<ActualizarVentaCommand> handler, CancellationToken cancellationToken)
     {
         var esAdministrador = User.IsInRole(Roles.Administrador);
-        var result = await handler.Handle(command with { Id = id, Fecha = esAdministrador ? command.Fecha : null }, cancellationToken);
+        var result = await handler.Handle(command with { Id = id, Fecha = esAdministrador ? command.Fecha : null, UsuarioId = User.ObtenerUsuarioId() }, cancellationToken);
         return result.EsExitoso ? Results.NoContent() : result.ARespuestaError();
     }
 
@@ -63,7 +63,7 @@ public sealed class VentasController : ControllerBase
     [HttpPatch("{id:guid}/estado")]
     public async Task<IResult> CambiarEstado(Guid id, CambiarEstadoVentaCommand command, ICommandHandler<CambiarEstadoVentaCommand> handler, CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(command with { Id = id }, cancellationToken);
+        var result = await handler.Handle(command with { Id = id, UsuarioId = User.ObtenerUsuarioId() }, cancellationToken);
         return result.EsExitoso ? Results.NoContent() : result.ARespuestaError();
     }
 
@@ -72,7 +72,7 @@ public sealed class VentasController : ControllerBase
     [HttpDelete("{id:guid}")]
     public async Task<IResult> Eliminar(Guid id, ICommandHandler<CambiarEstadoVentaCommand> handler, CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(new CambiarEstadoVentaCommand(id, EstadoVenta.Cancelada), cancellationToken);
+        var result = await handler.Handle(new CambiarEstadoVentaCommand(id, EstadoVenta.Cancelada, User.ObtenerUsuarioId()), cancellationToken);
         return result.EsExitoso ? Results.NoContent() : result.ARespuestaError();
     }
 }

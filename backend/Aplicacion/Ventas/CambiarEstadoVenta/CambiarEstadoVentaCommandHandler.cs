@@ -40,7 +40,7 @@ public sealed class CambiarEstadoVentaCommandHandler(
                     var producto = await productos.ObtenerPorIdAsync(detalle.ProductoId, ct);
                     if (producto is null) return Result.Fallo(new Error("Producto.NoEncontrado", "Un producto de la venta ya no existe."));
                     producto.AumentarStock(detalle.Cantidad);
-                    await movimientos.AgregarAsync(MovimientoInventario.CrearEntrada(producto.Id, detalle.Cantidad, $"Cancelacion de venta {venta.NumeroFactura}"), ct);
+                    await movimientos.AgregarAsync(MovimientoInventario.CrearEntrada(producto.Id, detalle.Cantidad, $"Cancelacion de venta {venta.NumeroFactura}", usuarioId: c.UsuarioId), ct);
                 }
 
                 if (credito is not null)

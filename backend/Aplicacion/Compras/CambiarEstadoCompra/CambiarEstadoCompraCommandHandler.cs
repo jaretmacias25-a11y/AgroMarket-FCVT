@@ -33,11 +33,11 @@ public sealed class CambiarEstadoCompraCommandHandler(
 
             if (command.Estado == EstadoCompra.Entregado)
             {
-                await IngresarMercaderiaAsync(compra, cancellationToken);
+                await IngresarMercaderiaAsync(compra, command.UsuarioId, cancellationToken);
             }
             else if (command.Estado == EstadoCompra.Cancelado && estadoAnterior == EstadoCompra.Entregado)
             {
-                await RevertirMercaderiaAsync(compra, cancellationToken);
+                await RevertirMercaderiaAsync(compra, command.UsuarioId, cancellationToken);
             }
 
             await uow.GuardarCambiosAsync(cancellationToken);
@@ -47,7 +47,7 @@ public sealed class CambiarEstadoCompraCommandHandler(
         catch (InvalidOperationException ex) { return Result.Fallo(new Error("Compra.OperacionInvalida", ex.Message)); }
     }
 
-    private async Task IngresarMercaderiaAsync(Compra compra, CancellationToken cancellationToken)
+    private async Task IngresarMercaderiaAsync(Compra compra, Guid? usuarioId, CancellationToken cancellationToken)
     {
         foreach (var detalle in compra.Detalles)
         {
@@ -60,7 +60,7 @@ public sealed class CambiarEstadoCompraCommandHandler(
 
             detalle.AsignarProducto(producto.Id);
             producto.AumentarStock(detalle.Cantidad);
-            await movimientos.AgregarAsync(MovimientoInventario.CrearEntrada(producto.Id, detalle.Cantidad, $"Compra {compra.Id}"), cancellationToken);
+            await movimientos.AgregarAsync(MovimientoInventario.CrearEntrada(producto.Id, detalle.Cantidad, $"Compra {compra.Id}", usuarioId: usuarioId), cancellationToken);
         }
 
         var asiento = AsientoContable.Crear($"Recepcion de compra {compra.Id}");
@@ -69,7 +69,7 @@ public sealed class CambiarEstadoCompraCommandHandler(
         await asientos.AgregarAsync(asiento, cancellationToken);
     }
 
-    private async Task RevertirMercaderiaAsync(Compra compra, CancellationToken cancellationToken)
+    private async Task RevertirMercaderiaAsync(Compra compra, Guid? usuarioId, CancellationToken cancellationToken)
     {
         foreach (var detalle in compra.Detalles.Where(d => d.ProductoId.HasValue))
         {
@@ -77,7 +77,7 @@ public sealed class CambiarEstadoCompraCommandHandler(
                 ?? throw new InvalidOperationException("Un producto de la compra ya no existe.");
 
             producto.DisminuirStock(detalle.Cantidad);
-            await movimientos.AgregarAsync(MovimientoInventario.CrearSalida(producto.Id, detalle.Cantidad, $"Cancelacion de compra {compra.Id}"), cancellationToken);
+            await movimientos.AgregarAsync(MovimientoInventario.CrearSalida(producto.Id, detalle.Cantidad, $"Cancelacion de compra {compra.Id}", usuarioId: usuarioId), cancellationToken);
         }
 
         var asiento = AsientoContable.Crear($"Cancelacion de compra {compra.Id}");

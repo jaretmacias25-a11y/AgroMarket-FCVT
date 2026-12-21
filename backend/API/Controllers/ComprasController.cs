@@ -55,7 +55,7 @@ public sealed class ComprasController : ControllerBase
     [HttpPatch("{id:guid}/estado")]
     public async Task<IResult> CambiarEstado(Guid id, CambiarEstadoCompraCommand command, ICommandHandler<CambiarEstadoCompraCommand> handler, CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(command with { Id = id }, cancellationToken);
+        var result = await handler.Handle(command with { Id = id, UsuarioId = User.ObtenerUsuarioId() }, cancellationToken);
         return result.EsExitoso ? Results.NoContent() : result.ARespuestaError();
     }
 

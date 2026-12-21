@@ -57,7 +57,7 @@ public sealed class ActualizarVentaCommandHandler(
                 var producto = await productos.ObtenerPorIdAsync(detalle.ProductoId, ct);
                 if (producto is null) return Result.Fallo(new Error("Producto.NoEncontrado", "Un producto de la venta ya no existe."));
                 producto.AumentarStock(detalle.Cantidad);
-                await movimientos.AgregarAsync(MovimientoInventario.CrearEntrada(producto.Id, detalle.Cantidad, $"Reversion de venta {venta.NumeroFactura}"), ct);
+                await movimientos.AgregarAsync(MovimientoInventario.CrearEntrada(producto.Id, detalle.Cantidad, $"Reversion de venta {venta.NumeroFactura}", usuarioId: command.UsuarioId), ct);
             }
 
             foreach (var detalle in command.Detalles)
@@ -65,7 +65,7 @@ public sealed class ActualizarVentaCommandHandler(
                 var producto = await productos.ObtenerPorIdAsync(detalle.ProductoId, ct);
                 if (producto is null) return Result.Fallo(new Error("Producto.NoEncontrado", "Uno de los productos indicados no existe."));
                 producto.DisminuirStock(detalle.Cantidad);
-                await movimientos.AgregarAsync(MovimientoInventario.CrearSalida(producto.Id, detalle.Cantidad, $"Actualizacion de venta {venta.NumeroFactura}"), ct);
+                await movimientos.AgregarAsync(MovimientoInventario.CrearSalida(producto.Id, detalle.Cantidad, $"Actualizacion de venta {venta.NumeroFactura}", usuarioId: command.UsuarioId), ct);
             }
 
             venta.Actualizar(

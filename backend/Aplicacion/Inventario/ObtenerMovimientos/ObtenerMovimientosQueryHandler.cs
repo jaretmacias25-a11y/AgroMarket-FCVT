@@ -33,7 +33,8 @@ public sealed class ObtenerMovimientosQueryHandler(IRepositorioMovimientoInventa
                     anterior,
                     stock,
                     movimiento.Fecha,
-                    movimiento.Observacion
+                    movimiento.Observacion,
+                    movimiento.UsuarioId
                 ));
                 stock = anterior;
             }

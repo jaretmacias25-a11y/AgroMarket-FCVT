@@ -93,7 +93,7 @@ public sealed class RegistrarVentaCommandHandler : ICommandHandler<RegistrarVent
 
                 producto.DisminuirStock(detalle.Cantidad);
                 venta.AgregarDetalle(detalle.ProductoId, detalle.Cantidad, detalle.PrecioUnitario);
-                movimientos.Add(MovimientoInventario.CrearSalida(detalle.ProductoId, detalle.Cantidad, $"Venta {venta.NumeroFactura}"));
+                movimientos.Add(MovimientoInventario.CrearSalida(detalle.ProductoId, detalle.Cantidad, $"Venta {venta.NumeroFactura}", usuarioId: venta.UsuarioId));
             }
 
             venta.CambiarEstado(EstadoVenta.Completada);

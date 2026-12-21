@@ -6,5 +6,6 @@ public sealed record AjustarStockCommand(
     Guid ProductoId,
     TipoAjusteStock Tipo,
     int Cantidad,
-    string Motivo
+    string Motivo,
+    Guid? UsuarioId = null
 );
