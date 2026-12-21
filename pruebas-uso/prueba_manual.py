@@ -109,6 +109,17 @@ with sync_playwright() as p:
     fila.select_option(label='Entregado'); pg.wait_for_timeout(1500)
     ok(aviso(pg,'stock se actualizó'),'Compra a Entregado: mensaje de stock actualizado')
     ok(stock('Yogurt de mora 1 L')==12,f'Compra entregada: stock del producto = {stock("Yogurt de mora 1 L")} (esperado 12)')
+    # --- Compras canceladas no suman y el kardex guarda el usuario
+    import datetime as _dt
+    hoy=_dt.date.today()
+    esp=sum(c['total'] for c in api('/compras',T) if c['estado']!='Cancelado' and _dt.datetime.fromisoformat(c['fecha'].replace('Z','+00:00')).astimezone().date().replace(day=1)==hoy.replace(day=1))
+    pg.goto(U+'/compras'); pg.wait_for_timeout(1500)
+    tarjeta=pg.get_by_text('Total compras del mes').locator('xpath=..').inner_text()
+    ok(f'{esp:,.2f}'.replace(',','X').replace('.',',').replace('X','.') in tarjeta,f'Compras: el total del mes no suma las canceladas ({tarjeta.split(chr(10))[-1]} esperado {esp:.2f})')
+    mov=api('/movimientos-inventario',T)[-1]
+    ok(mov.get('usuarioId'),'Kardex: el último movimiento guarda quién lo hizo')
+    pg.goto(U+'/reportes'); pg.wait_for_timeout(1500); pg.get_by_role('button',name=re.compile('Kardex')).click(); pg.wait_for_timeout(1500)
+    ok(pg.locator('div[class*="fila"]').filter(has_text='Administrador').count()>0,'Kardex: la columna Usuario muestra el nombre')
     # --- Abonos
     menu(pg,'CRÉDITOS'); pg.wait_for_timeout(500)
     pg.fill('input[placeholder="Nombre, cédula, correo o teléfono..."]','José'); pg.wait_for_timeout(500)

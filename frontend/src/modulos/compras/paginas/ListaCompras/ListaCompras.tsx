@@ -106,8 +106,9 @@ export function ListaCompras() {
 
   /* ---- Métricas ---- */
   const fechaRef = fechaReferenciaISO(compras as unknown as Record<string, unknown>[], 'fecha')
+  // Las compras canceladas no cuentan: no se pagaron ni ingresaron al inventario
   const comprasMes = useMemo(() =>
-    compras.filter(c => estaEnPeriodo(c.fecha, 'mes', fechaRef, fechaRef)),
+    compras.filter(c => c.estado !== EstadoCompra.Cancelado && estaEnPeriodo(c.fecha, 'mes', fechaRef, fechaRef)),
     [compras, fechaRef]
   )
   const totalComprasMes     = comprasMes.reduce((s, c) => s + c.total, 0)

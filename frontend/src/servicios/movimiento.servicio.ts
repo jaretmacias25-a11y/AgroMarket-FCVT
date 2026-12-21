@@ -11,6 +11,7 @@ interface MovimientoApi {
   stockResultante: number
   fecha: string
   observacion: string
+  usuarioId: string | null
 }
 
 // Traduce el tipo técnico del backend al tipo que muestra el kardex.
@@ -32,5 +33,6 @@ export async function obtenerTodos(productoId?: string): Promise<MovimientoInven
     stockResultante: m.stockResultante,
     fecha: m.fecha,
     observacion: m.observacion,
+    usuarioId: m.usuarioId ?? undefined,
   }))
 }
