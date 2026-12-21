@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Modal } from '../Modal/Modal'
-import { configuracionLector, crearFiltroLecturas } from './filtroLecturas'
+import { crearFiltroLecturas, abrirCamaraLector } from './filtroLecturas'
 import estilos from './EscanerCodigo.module.css'
 
 interface EscanerCodigoProps {
@@ -45,7 +45,7 @@ export function EscanerCodigo({ abierto, onCerrar, onDetectado, validar, mensaje
         Quagga.stop()
         onDetectadoRef.current(codigo)
       }
-      Quagga.init(configuracionLector(marcoRef.current) as Parameters<typeof Quagga.init>[0], (err) => {
+      abrirCamaraLector(Quagga, marcoRef.current, (err) => {
         if (!activo) { Quagga.stop(); return }
         if (err) {
           console.error('Escáner:', err)

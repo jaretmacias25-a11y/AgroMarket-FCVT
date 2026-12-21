@@ -15,7 +15,7 @@ import type { PoliticaCredito } from '../../../../servicios/credito.servicio'
 import { useCarritoVenta } from '../../hooks/useCarritoVenta'
 import { Icono } from '../../../../componentes/comunes/Icono/Icono'
 import { mensajeError } from '../../../../servicios/http'
-import { configuracionLector, crearFiltroLecturas } from '../../../../componentes/comunes/EscanerCodigo/filtroLecturas'
+import { crearFiltroLecturas, abrirCamaraLector } from '../../../../componentes/comunes/EscanerCodigo/filtroLecturas'
 import estilos from './NuevaVenta.module.css'
 
 /* ------------------------------------------------------------------ */
@@ -293,7 +293,7 @@ export function NuevaVenta() {
     iniciandoEscaner.current = true
     setErrorEscaner(null)
     import('@ericblade/quagga2').then(({ default: Quagga }) => {
-      Quagga.init(configuracionLector(scannerRef.current!) as Parameters<typeof Quagga.init>[0], (err) => {
+      abrirCamaraLector(Quagga, scannerRef.current!, (err) => {
         iniciandoEscaner.current = false
         if (err) { console.error('Escáner:', err); setErrorEscaner('No se pudo acceder a la cámara. Revise que el navegador tenga permiso de cámara.'); return }
         Quagga.start()

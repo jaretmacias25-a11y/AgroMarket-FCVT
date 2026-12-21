@@ -48,13 +48,21 @@ export function crearFiltroLecturas(lecturasNecesarias = 3, pausaMs = 1200, erro
   }
 }
 
-/** Configuración común de la cámara y del lector. */
-export function configuracionLector(target: HTMLElement) {
+/**
+ * Configuración común de la cámara y del lector.
+ * Con exigirTrasera el celular usa sí o sí la cámara trasera (mejor enfoque);
+ * sin él se acepta cualquier cámara, como la única de una computadora.
+ */
+export function configuracionLector(target: HTMLElement, exigirTrasera = false) {
   return {
     inputStream: {
       type: 'LiveStream',
       target,
-      constraints: { width: 640, height: 480, facingMode: 'environment' },
+      constraints: {
+        width: 640,
+        height: 480,
+        facingMode: exigirTrasera ? { exact: 'environment' } : 'environment',
+      },
       // Se lee solo la franja central, para no tomar códigos vecinos
       area: { top: '25%', right: '0%', left: '0%', bottom: '25%' },
     },
@@ -65,4 +73,19 @@ export function configuracionLector(target: HTMLElement) {
     frequency: 10,
     decoder: { readers: ['ean_reader', 'ean_8_reader', 'code_128_reader'] },
   }
+}
+
+interface LectorQuagga {
+  init: (config: never, alTerminar: (err: unknown) => void) => void
+}
+
+/**
+ * Enciende la cámara pidiendo primero la trasera del celular. Si el equipo no tiene
+ * (una computadora con su única cámara), vuelve a intentar con la que haya.
+ */
+export function abrirCamaraLector(Quagga: LectorQuagga, target: HTMLElement, alTerminar: (err: unknown) => void) {
+  Quagga.init(configuracionLector(target, true) as never, err => {
+    if (!err) { alTerminar(null); return }
+    Quagga.init(configuracionLector(target, false) as never, alTerminar)
+  })
 }
