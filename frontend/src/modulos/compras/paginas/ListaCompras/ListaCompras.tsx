@@ -40,10 +40,11 @@ const etiquetaEstado: Record<EstadoCompra, string> = {
   [EstadoCompra.Cancelado]:  'Cancelado',
 }
 
-// Transiciones que acepta el backend (CU-07): Pendiente -> Entregado | Cancelado, Entregado -> Cancelado
+// Transiciones que acepta el backend (CU-07): Pendiente -> Entregado | Cancelado.
+// Entregado y Cancelado son finales: la mercadería entregada ya está en el inventario.
 const transicionesPermitidas: Record<EstadoCompra, EstadoCompra[]> = {
   [EstadoCompra.Pendiente]: [EstadoCompra.Pendiente, EstadoCompra.Entregado, EstadoCompra.Cancelado],
-  [EstadoCompra.Entregado]: [EstadoCompra.Entregado, EstadoCompra.Cancelado],
+  [EstadoCompra.Entregado]: [EstadoCompra.Entregado],
   [EstadoCompra.Cancelado]: [EstadoCompra.Cancelado],
 }
 
@@ -322,7 +323,7 @@ export function ListaCompras() {
                           {/* Estado con selector — solo primera fila */}
                           <div className={`${estilos.centro} ${!esPrimera ? estilos.celdaVacia : ''}`}>
                             {esPrimera && (
-                              puedeCambiarEstado && compra.estado !== EstadoCompra.Cancelado ? (
+                              puedeCambiarEstado && compra.estado === EstadoCompra.Pendiente ? (
                                 <select
                                   className={`${estilos.selectorEstado} ${colorEstado[compra.estado]}`}
                                   value={compra.estado}
@@ -372,7 +373,7 @@ export function ListaCompras() {
                                     <Icono nombre="editar" tamano={15} />
                                   </button>
                                 )}
-                                {puedeEliminar && esAdmin && compra.estado !== EstadoCompra.Cancelado && (
+                                {puedeEliminar && esAdmin && compra.estado === EstadoCompra.Pendiente && (
                                   <button
                                     type="button"
                                     className={`${estilos.botonAccion} ${estilos.botonEliminar}`}
@@ -457,7 +458,6 @@ export function ListaCompras() {
             <p>
               ¿Cancelar la compra del {formatearFecha(confirmarElim.fecha)} a{' '}
               <strong>{proveedorPorId[confirmarElim.proveedorId]?.nombre ?? 'proveedor'}</strong>?
-              {confirmarElim.estado === EstadoCompra.Entregado && ' La mercadería ingresada se descontará del inventario.'}
             </p>
             <div className={estilos.botonesConfirmar}>
               <button type="button" className={estilos.botonSecundario} onClick={() => setConfirmarElim(null)}>Volver</button>
