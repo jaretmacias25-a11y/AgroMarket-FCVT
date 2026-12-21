@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef } from 'react'
 import {
-  LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
+  BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts'
 import { FiltroPeriodo } from '../../../../componentes/comunes/FiltroPeriodo/FiltroPeriodo'
@@ -26,6 +26,7 @@ import { ReporteKardex }           from '../../componentes/reportes/ReporteKarde
 import { ReporteMasVendidos }      from '../../componentes/reportes/ReporteMasVendidos'
 import { ReporteRentabilidad }     from '../../componentes/reportes/ReporteRentabilidad'
 import { ReporteCierreDiario }     from '../../componentes/reportes/ReporteCierreDiario'
+import { serieVentas }             from '../../componentes/reportes/serieVentas'
 
 import { useColecciones } from '../../../../hooks/useColecciones'
 import { useNotificacion } from '../../../../hooks/useNotificacion'
@@ -156,11 +157,12 @@ export function DashboardReportes() {
   const totalComprasMes = comprasMes.reduce((s, c) => s + c.total, 0)
   const totalGastosMes  = gastosMes.reduce((s, g) => s + g.monto, 0)
 
-  const preciosPorProd = Object.fromEntries(productos.map(p => [p.id, { compra: p.precioCompra, venta: p.precioVenta }]))
+  // Ganancia bruta: lo que se cobró por cada producto menos lo que costó (no resta gastos operativos)
+  const costoPorProd = Object.fromEntries(productos.map(p => [p.id, p.precioCompra]))
   const utilidadMes = ventasMes.reduce((suma, v) =>
     suma + v.detalles.reduce((s, d) => {
-      const p = preciosPorProd[d.productoId]
-      return s + (p ? (p.venta - p.compra) * d.cantidad : 0)
+      const costo = costoPorProd[d.productoId]
+      return s + (costo === undefined ? 0 : (d.precioUnitario - costo) * d.cantidad)
     }, 0)
   , 0)
 
@@ -169,14 +171,11 @@ export function DashboardReportes() {
   const valorInventario         = productos.reduce((s, p) => s + p.stock * p.precioCompra, 0)
 
   /* ---- Datos gráficas ---- */
-  const ventasPorDia = useMemo(() => {
-    const mapa: Record<string, number> = {}
-    ventasMes.forEach(v => {
-      const d = new Date(v.fecha).getDate().toString().padStart(2, '0')
-      mapa[d] = (mapa[d] ?? 0) + v.total
-    })
-    return Object.entries(mapa).sort(([a], [b]) => Number(a) - Number(b)).map(([dia, total]) => ({ dia, total }))
-  }, [ventasMes])
+  // Días del mes actual hasta hoy, con la fecha de Ecuador y $0 los días sin ventas
+  const ventasPorDia = useMemo(
+    () => serieVentas(ventasMes, { periodo: 'mes', fechaDesde: hoyISO(), fechaHasta: hoyISO() }).datos,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ventas])
 
   const ventasPorMetodo = useMemo(() => {
     const mapa: Record<string, number> = {}
@@ -229,7 +228,7 @@ export function DashboardReportes() {
             <strong>{fmt.format(totalComprasMes + totalGastosMes)}</strong>
           </article>
           <article className={`${estilos.tarjetaKpi} ${utilidadMes >= 0 ? estilos.kpiTeal : estilos.kpiCoral}`}>
-            <span>Utilidades del mes</span>
+            <span title="Precio de venta menos precio de compra de lo vendido en el mes. No resta los gastos operativos.">Ganancia bruta del mes</span>
             <strong>{fmt.format(utilidadMes)}</strong>
           </article>
           <article className={`${estilos.tarjetaKpi} ${estilos.kpiSlate}`}>
@@ -266,13 +265,13 @@ export function DashboardReportes() {
             <section className={estilos.panelGrafica}>
               <h2>Ventas por día</h2>
               <ResponsiveContainer width="100%" height={200}>
-                <LineChart data={ventasPorDia} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#edf0f3" />
-                  <XAxis dataKey="dia" tick={{ fontSize: 11 }} />
+                <BarChart data={ventasPorDia} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#edf0f3" vertical={false} />
+                  <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} interval="preserveStartEnd" minTickGap={8} />
                   <YAxis tick={{ fontSize: 11 }} tickFormatter={v => `$${v}`} />
-                  <Tooltip formatter={(v) => fmt.format(Number(v))} />
-                  <Line type="monotone" dataKey="total" stroke="#003d28" strokeWidth={2} dot={{ r: 3 }} />
-                </LineChart>
+                  <Tooltip formatter={(v) => fmt.format(Number(v))} labelFormatter={l => 'Día: ' + l} />
+                  <Bar dataKey="total" name="Total vendido" fill="#003d28" radius={[3, 3, 0, 0]} maxBarSize={28} />
+                </BarChart>
               </ResponsiveContainer>
             </section>
 

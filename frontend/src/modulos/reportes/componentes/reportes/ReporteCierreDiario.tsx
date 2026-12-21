@@ -30,26 +30,32 @@ export function ReporteCierreDiario() {
 
   const efectivo      = ventasDia.filter(v => v.metodoPago === MetodoPago.Efectivo).reduce((s, v) => s + v.total, 0)
   const transferencia = ventasDia.filter(v => v.metodoPago === MetodoPago.TransferenciaBancaria).reduce((s, v) => s + v.total, 0)
+  const tarjeta       = ventasDia.filter(v => v.metodoPago === MetodoPago.TarjetaDebito).reduce((s, v) => s + v.total, 0)
+  const otros         = ventasDia.filter(v => v.metodoPago === MetodoPago.Otro).reduce((s, v) => s + v.total, 0)
   const credVenta     = ventasDia.filter(v => v.metodoPago === MetodoPago.Credito).reduce((s, v) => s + v.total, 0)
   const cobros        = cobrosCredito.reduce((s, p) => s + p.monto, 0)
   const totalEgresos  = gastosDia.reduce((s, g) => s + g.monto, 0)
-  const saldoEsperado = efectivo + transferencia + cobros - totalEgresos
+  const saldoEsperado = efectivo + transferencia + tarjeta + otros + cobros - totalEgresos
 
   // Gráfica: ventas por método de pago del día
   const grafData = useMemo(() => {
     const metodos = [
       { nombre: 'Efectivo',      valor: efectivo      },
       { nombre: 'Transferencia', valor: transferencia },
+      { nombre: 'Tarjeta',       valor: tarjeta       },
+      { nombre: 'Otros',         valor: otros         },
       { nombre: 'Crédito',       valor: credVenta     },
       { nombre: 'Cobros créd.',  valor: cobros        },
       { nombre: 'Egresos',       valor: totalEgresos  },
     ].filter(m => m.valor > 0)
     return metodos
-  }, [efectivo, transferencia, credVenta, cobros, totalEgresos, ventas, creditos, gastos])
+  }, [efectivo, transferencia, tarjeta, otros, credVenta, cobros, totalEgresos, ventas, creditos, gastos])
 
   const filas = [
     { tipo: 'i', label: 'Ventas en efectivo',       val: efectivo      },
     { tipo: 'i', label: 'Ventas por transferencia', val: transferencia },
+    { tipo: 'i', label: 'Ventas con tarjeta débito', val: tarjeta      },
+    ...(otros > 0 ? [{ tipo: 'i', label: 'Ventas por otros métodos', val: otros }] : []),
     { tipo: 'i', label: 'Ventas a crédito',         val: credVenta     },
     { tipo: 'i', label: 'Cobro de créditos',        val: cobros        },
     { tipo: 'e', label: 'Gastos del día',           val: totalEgresos  },

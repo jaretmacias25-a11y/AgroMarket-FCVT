@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts'
 import { usePaginacion } from '../../../../hooks/usePaginacion'
 import { Paginacion } from '../../../../componentes/comunes/Paginacion/Paginacion'
@@ -10,6 +10,7 @@ import type { Venta } from '../../../../tipos/venta.tipos'
 import type { Cliente } from '../../../../tipos/cliente.tipos'
 import type { Usuario } from '../../../../tipos/usuario.tipos'
 import { useColecciones } from '../../../../hooks/useColecciones'
+import { serieVentas } from './serieVentas'
 import estilos from './Reporte.module.css'
 
 const fmt = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' })
@@ -39,20 +40,8 @@ export function ReporteVentas({ filtro }: Props) {
 
   const totalVendido     = filtradas.reduce((s, v) => s + v.total, 0)
 
-  // Datos para la gráfica de líneas: ventas agrupadas por día
-  const ventasPorDia = useMemo(() => {
-    const mapa: Record<string, number> = {}
-    filtradas.forEach(v => {
-      const dia = v.fecha.slice(0, 10)
-      mapa[dia] = (mapa[dia] ?? 0) + v.total
-    })
-    return Object.entries(mapa)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([dia, total]) => ({
-        dia: new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: '2-digit' }).format(new Date(dia)),
-        total,
-      }))
-  }, [filtradas, ventas, clienteMap, usuarioMap])
+  // Total por día (o por mes en períodos largos), con la fecha de Ecuador y los días sin ventas en $0
+  const serie = useMemo(() => serieVentas(filtradas, filtro), [filtradas, filtro])
 
   const paginacion = usePaginacion(filtradas, 10)
 
@@ -60,15 +49,15 @@ export function ReporteVentas({ filtro }: Props) {
     <div className={estilos.reporte}>
       {/* Gráfica */}
       <div className={estilos.panelGrafica}>
-        <h3>Ventas por día</h3>
+        <h3>{serie.porMes ? 'Ventas por mes' : 'Ventas por día'}</h3>
         <ResponsiveContainer width="100%" height={220}>
-          <LineChart data={ventasPorDia} margin={{ top: 5, right: 24, left: 0, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#edf0f3" />
-            <XAxis dataKey="dia" tick={{ fontSize: 11 }} />
+          <BarChart data={serie.datos} margin={{ top: 5, right: 24, left: 0, bottom: 5 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#edf0f3" vertical={false} />
+            <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} interval="preserveStartEnd" minTickGap={8} />
             <YAxis tick={{ fontSize: 11 }} tickFormatter={v => `$${v}`} />
-            <Tooltip formatter={(v) => fmt.format(Number(v))} />
-            <Line type="monotone" dataKey="total" name="Total" stroke="#003d28" strokeWidth={2} dot={{ r: 3 }} />
-          </LineChart>
+            <Tooltip formatter={(v) => fmt.format(Number(v))} labelFormatter={l => (serie.porMes ? 'Mes: ' : 'Día: ') + l} />
+            <Bar dataKey="total" name="Total vendido" fill="#003d28" radius={[3, 3, 0, 0]} maxBarSize={36} />
+          </BarChart>
         </ResponsiveContainer>
       </div>
 

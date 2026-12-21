@@ -25,10 +25,12 @@ export function ReporteFlujoCaja({ filtro }: Props) {
 
   const efectivo       = vF.filter(v => v.metodoPago === MetodoPago.Efectivo).reduce((s, v) => s + v.total, 0)
   const transferencias = vF.filter(v => v.metodoPago === MetodoPago.TransferenciaBancaria).reduce((s, v) => s + v.total, 0)
+  const tarjeta        = vF.filter(v => v.metodoPago === MetodoPago.TarjetaDebito).reduce((s, v) => s + v.total, 0)
+  const otros          = vF.filter(v => v.metodoPago === MetodoPago.Otro).reduce((s, v) => s + v.total, 0)
   const cobrosCredito  = creditos.flatMap(c => c.pagos)
     .filter(p => estaEnPeriodo(p.fecha, filtro.periodo, filtro.fechaDesde, filtro.fechaHasta))
     .reduce((s, p) => s + p.monto, 0)
-  const totalEntradas  = efectivo + transferencias + cobrosCredito
+  const totalEntradas  = efectivo + transferencias + tarjeta + otros + cobrosCredito
   const totalCompras   = cF.reduce((s, c) => s + c.total, 0)
   const totalGastosOp  = gF.reduce((s, g) => s + g.monto, 0)
   const totalSalidas   = totalCompras + totalGastosOp
@@ -43,6 +45,8 @@ export function ReporteFlujoCaja({ filtro }: Props) {
   const filas = [
     { tipo: 'entrada', label: 'Ventas en efectivo',       val: efectivo       },
     { tipo: 'entrada', label: 'Ventas por transferencia', val: transferencias },
+    { tipo: 'entrada', label: 'Ventas con tarjeta débito', val: tarjeta       },
+    ...(otros > 0 ? [{ tipo: 'entrada', label: 'Ventas por otros métodos', val: otros }] : []),
     { tipo: 'entrada', label: 'Cobro de créditos',        val: cobrosCredito  },
     { tipo: 'salida',  label: 'Compras a proveedores',    val: totalCompras   },
     { tipo: 'salida',  label: 'Gastos operativos',        val: totalGastosOp  },
