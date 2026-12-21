@@ -3,6 +3,7 @@ using Aplicacion.Comun.CQRS;
 using Aplicacion.Creditos.ObtenerCredito;
 using Aplicacion.Creditos.ObtenerCreditos;
 using Aplicacion.Creditos.RegistrarCredito;
+using Aplicacion.Creditos.RegistrarAbonoCliente;
 using Aplicacion.Creditos.RegistrarPagoCredito;
 using Dominio.Entidades.Ventas;
 using Microsoft.AspNetCore.Authorization;
@@ -58,6 +59,31 @@ public sealed class CreditosController : ControllerBase
 
         var result = await handler.Handle(command, cancellationToken);
         return result.EsExitoso ? Results.NoContent() : result.ARespuestaError();
+    }
+
+    /// <summary>
+    /// Un solo abono del cliente que se reparte entre sus creditos abiertos, empezando por el que vence primero.
+    /// Devuelve cuanto se aplico a cada credito.
+    /// </summary>
+    [HttpPost("~/api/clientes/{clienteId:guid}/abonos")]
+    public async Task<IResult> RegistrarAbonoCliente(
+        Guid clienteId,
+        RegistrarPagoCreditoRequest request,
+        ICommandHandler<RegistrarAbonoClienteCommand, IReadOnlyCollection<AbonoAplicadoDto>> handler,
+        CancellationToken cancellationToken
+    )
+    {
+        var command = new RegistrarAbonoClienteCommand(
+            clienteId,
+            request.Monto,
+            request.MetodoPago ?? MetodoPago.Efectivo,
+            request.CuentaCajaBancoId,
+            request.CuentaClientesPorCobrarId,
+            request.Observacion
+        );
+
+        var result = await handler.Handle(command, cancellationToken);
+        return result.EsExitoso ? Results.Ok(result.Valor) : result.ARespuestaError();
     }
 
     [HttpGet]

@@ -30,6 +30,7 @@ using Aplicacion.Compras.ActualizarCompra;
 using Aplicacion.Compras.EliminarCompra;
 using Aplicacion.Creditos.ObtenerCreditos;
 using Aplicacion.Creditos.RegistrarCredito;
+using Aplicacion.Creditos.RegistrarAbonoCliente;
 using Aplicacion.Creditos.RegistrarPagoCredito;
 using Aplicacion.Productos.CrearProducto;
 using Aplicacion.Productos.ActualizarProducto;
@@ -63,6 +64,7 @@ public static class DependencyInjection
         services.AddScoped<IQueryHandler<ObtenerProductoQuery, ProductoDto>, ObtenerProductoQueryHandler>();
         services.AddScoped<ICommandHandler<RegistrarCreditoCommand, Guid>, RegistrarCreditoCommandHandler>();
         services.AddScoped<ICommandHandler<RegistrarPagoCreditoCommand>, RegistrarPagoCreditoCommandHandler>();
+        services.AddScoped<ICommandHandler<RegistrarAbonoClienteCommand, IReadOnlyCollection<AbonoAplicadoDto>>, RegistrarAbonoClienteCommandHandler>();
         services.AddScoped<IQueryHandler<ObtenerCreditosQuery, IReadOnlyCollection<CreditoDto>>, ObtenerCreditosQueryHandler>();
         services.AddScoped<ICommandHandler<RegistrarVentaCommand, Guid>, RegistrarVentaCommandHandler>();
         services.AddScoped<IQueryHandler<ObtenerVentasQuery, IReadOnlyCollection<VentaDto>>, ObtenerVentasQueryHandler>();
