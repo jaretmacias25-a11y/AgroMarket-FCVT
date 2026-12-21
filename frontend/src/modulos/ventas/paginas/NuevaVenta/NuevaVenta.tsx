@@ -543,7 +543,15 @@ export function NuevaVenta() {
 
       {/* ---- Buscador de productos ---- */}
       <section className={estilos.seccion}>
-        <h2 className={estilos.tituloSeccion}>Productos</h2>
+        <div className={estilos.seccionCabecera}>
+          <h2 className={estilos.tituloSeccion}>Productos</h2>
+          {modoIngreso !== 'escaner' && !modoEdicion && (
+            <button type="button" className={estilos.botonSecundario}
+              onClick={() => { setModoIngreso('escaner'); setEncenderCamara(true) }}>
+              <Icono nombre="escanear" tamano={14} /> Escanear con cámara
+            </button>
+          )}
+        </div>
 
         <div className={estilos.buscadorProducto}>
           <label htmlFor="buscarProducto">Buscar por nombre o código de barras</label>

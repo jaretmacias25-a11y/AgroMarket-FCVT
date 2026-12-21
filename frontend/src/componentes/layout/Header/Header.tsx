@@ -12,7 +12,6 @@ const etiquetaRol: Record<RolUsuario, string> = {
 
 export function Header() {
   const { usuario } = useAuth()
-  const esVendedor = usuario?.rol === RolUsuario.Vendedor
   const navegar = useNavigate()
 
   return (
@@ -33,8 +32,8 @@ export function Header() {
       {/* Acciones del header */}
       <div className={estilos.derecha}>
 
-        {/* Botón escanear — solo Vendedor */}
-        {esVendedor && (
+        {/* Botón escanear — vendedor y administrador (los dos registran ventas) */}
+        {usuario && (
           <button
             type="button"
             className={estilos.botonEscanear}
