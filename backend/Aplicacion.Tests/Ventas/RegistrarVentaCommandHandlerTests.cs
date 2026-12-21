@@ -1,3 +1,5 @@
+using Dominio.Entidades.Creditos;
+using Aplicacion.Creditos;
 using Aplicacion.Tests.Fakes;
 using Aplicacion.Ventas.ActualizarVenta;
 using Aplicacion.Ventas.CambiarEstadoVenta;
@@ -101,6 +103,41 @@ public sealed class RegistrarVentaCommandHandlerTests
         Assert.Equal(cliente.Id, credito.ClienteId);
         Assert.Equal(ventas.Ventas[0].Fecha.AddDays(RegistrarVentaCommandHandler.DiasPlazoCreditoPorDefecto).Date, credito.FechaVencimiento.Date);
         Assert.Equal(CuentasPredeterminadas.ClientesPorCobrar, asientos.Asientos[0].Detalles.Single(d => d.Debe > 0).CuentaContableId);
+    }
+
+    [Fact]
+    public async Task Handle_VentaACredito_UsaElPlazoDeLaPoliticaDelDueno()
+    {
+        var producto = Producto.Crear("001", "Abono", 5, 8, Guid.NewGuid(), stock: 10);
+        var cliente = Cliente.Crear("1300000001", "Maria");
+        var handler = new RegistrarVentaCommandHandler(ventas, new RepositorioProductoFake(producto), movimientos, asientos,
+            new RepositorioClienteFake(cliente), creditos, uow, dispatcher, new PoliticaCredito { DiasPlazo = 15 });
+
+        var result = await handler.Handle(
+            new RegistrarVentaCommand(Guid.NewGuid(), MetodoPago.Credito, true, new[] { new DetalleRegistrarVentaCommand(producto.Id, 1, 8) }, cliente.Id),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.EsExitoso);
+        Assert.Equal(ventas.Ventas[0].Fecha.AddDays(15).Date, creditos.Creditos[0].FechaVencimiento.Date);
+    }
+
+    [Fact]
+    public async Task Handle_VentaACreditoQueSuperaElMaximo_SeRechazaSinGuardar()
+    {
+        var producto = Producto.Crear("001", "Abono", 5, 8, Guid.NewGuid(), stock: 10);
+        var cliente = Cliente.Crear("1300000001", "Maria");
+        await creditos.AgregarAsync(Credito.Crear(Guid.NewGuid(), cliente.Id, Guid.NewGuid(), 15, DateTime.UtcNow.AddDays(10)), TestContext.Current.CancellationToken);
+        var handler = new RegistrarVentaCommandHandler(ventas, new RepositorioProductoFake(producto), movimientos, asientos,
+            new RepositorioClienteFake(cliente), creditos, uow, dispatcher, new PoliticaCredito { MontoMaximoPorCliente = 20 });
+
+        var result = await handler.Handle(
+            new RegistrarVentaCommand(Guid.NewGuid(), MetodoPago.Credito, true, new[] { new DetalleRegistrarVentaCommand(producto.Id, 1, 8) }, cliente.Id),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("Credito.LimiteExcedido", result.Error.Codigo);
+        Assert.Empty(ventas.Ventas);
+        Assert.Single(creditos.Creditos);
+        Assert.Equal(0, uow.Guardados);
     }
 
     [Fact]

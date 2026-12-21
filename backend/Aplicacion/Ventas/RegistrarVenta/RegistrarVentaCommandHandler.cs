@@ -2,6 +2,7 @@ using Aplicacion.Abstracciones.Eventos;
 using Aplicacion.Abstracciones.Persistencia;
 using Aplicacion.Comun.CQRS;
 using Aplicacion.Comun.Resultados;
+using Aplicacion.Creditos;
 using Aplicacion.Ventas.Comun;
 using Dominio.Entidades.Creditos;
 using Dominio.Entidades.Inventario;
@@ -15,9 +16,10 @@ namespace Aplicacion.Ventas.RegistrarVenta;
 /// </summary>
 public sealed class RegistrarVentaCommandHandler : ICommandHandler<RegistrarVentaCommand, Guid>
 {
-    public const int DiasPlazoCreditoPorDefecto = 30;
+    public const int DiasPlazoCreditoPorDefecto = PoliticaCredito.DiasPlazoPorDefecto;
 
     private readonly IDomainEventDispatcher domainEventDispatcher;
+    private readonly PoliticaCredito politicaCredito;
     private readonly IRepositorioAsientoContable repositorioAsientoContable;
     private readonly IRepositorioCliente repositorioCliente;
     private readonly IRepositorioCredito repositorioCredito;
@@ -34,7 +36,8 @@ public sealed class RegistrarVentaCommandHandler : ICommandHandler<RegistrarVent
         IRepositorioCliente repositorioCliente,
         IRepositorioCredito repositorioCredito,
         IUnidadDeTrabajo unidadDeTrabajo,
-        IDomainEventDispatcher domainEventDispatcher
+        IDomainEventDispatcher domainEventDispatcher,
+        PoliticaCredito? politicaCredito = null
     )
     {
         this.repositorioVenta = repositorioVenta;
@@ -45,6 +48,7 @@ public sealed class RegistrarVentaCommandHandler : ICommandHandler<RegistrarVent
         this.repositorioCredito = repositorioCredito;
         this.unidadDeTrabajo = unidadDeTrabajo;
         this.domainEventDispatcher = domainEventDispatcher;
+        this.politicaCredito = (politicaCredito ?? new PoliticaCredito()).Normalizada();
     }
 
     public async Task<Result<Guid>> Handle(RegistrarVentaCommand command, CancellationToken cancellationToken = default)
@@ -96,6 +100,15 @@ public sealed class RegistrarVentaCommandHandler : ICommandHandler<RegistrarVent
                 movimientos.Add(MovimientoInventario.CrearSalida(detalle.ProductoId, detalle.Cantidad, $"Venta {venta.NumeroFactura}", usuarioId: venta.UsuarioId));
             }
 
+            if (esCredito)
+            {
+                var limite = await politicaCredito.ValidarLimiteAsync(repositorioCredito, venta.ClienteId!.Value, venta.Total, null, cancellationToken);
+                if (limite is not null)
+                {
+                    return Result<Guid>.Fallo(limite);
+                }
+            }
+
             venta.CambiarEstado(EstadoVenta.Completada);
             venta.RegistrarEventoVentaRegistrada();
 
@@ -107,7 +120,7 @@ public sealed class RegistrarVentaCommandHandler : ICommandHandler<RegistrarVent
 
             if (esCredito)
             {
-                var vencimiento = command.FechaVencimientoCredito ?? venta.Fecha.AddDays(DiasPlazoCreditoPorDefecto);
+                var vencimiento = command.FechaVencimientoCredito ?? politicaCredito.CalcularVencimiento(venta.Fecha);
                 var credito = Credito.Crear(venta.Id, venta.ClienteId!.Value, venta.UsuarioId, venta.Total, vencimiento, venta.Fecha);
                 await repositorioCredito.AgregarAsync(credito, cancellationToken);
             }

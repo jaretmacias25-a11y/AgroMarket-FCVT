@@ -20,6 +20,9 @@ builder.Services.AddProblemDetails();
 builder.Services.AgregarAplicacion();
 builder.Services.AgregarInfraestructura(builder.Configuration);
 
+// Politica de credito del negocio: plazo en dias y deuda maxima por cliente (0 = sin limite)
+builder.Services.AddSingleton((builder.Configuration.GetSection(Aplicacion.Creditos.PoliticaCredito.Seccion).Get<Aplicacion.Creditos.PoliticaCredito>() ?? new Aplicacion.Creditos.PoliticaCredito()).Normalizada());
+
 // Autenticacion con JWT: el frontend envia el token en la cabecera Authorization: Bearer <token>.
 var opcionesJwt = builder.Configuration.GetSection(OpcionesJwt.Seccion).Get<OpcionesJwt>() ?? new OpcionesJwt();
 if (opcionesJwt.Clave.Length < 32)

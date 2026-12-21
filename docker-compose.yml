@@ -44,6 +44,9 @@ services:
       Cors__Origenes__0: "http://localhost:8080"
       Cors__Origenes__1: "http://127.0.0.1:8080"
       Cors__Origenes__2: "http://localhost:5173"
+      # Politica de credito que define el dueno: dias de plazo y deuda maxima por cliente (0 = sin limite)
+      PoliticaCredito__DiasPlazo: "${CREDITO_DIAS_PLAZO:-30}"
+      PoliticaCredito__MontoMaximoPorCliente: "${CREDITO_MONTO_MAXIMO:-0}"
     ports:
       - "5005:8080"
     depends_on:

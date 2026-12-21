@@ -1,5 +1,6 @@
 using Api.Comun;
 using Aplicacion.Comun.CQRS;
+using Aplicacion.Creditos;
 using Aplicacion.Creditos.ObtenerCredito;
 using Aplicacion.Creditos.ObtenerCreditos;
 using Aplicacion.Creditos.RegistrarCredito;
@@ -85,6 +86,11 @@ public sealed class CreditosController : ControllerBase
         var result = await handler.Handle(command, cancellationToken);
         return result.EsExitoso ? Results.Ok(result.Valor) : result.ARespuestaError();
     }
+
+    /// <summary>Plazo y monto maximo de credito que definio el dueno (configurados en el servidor).</summary>
+    [HttpGet("politica")]
+    public IResult ObtenerPolitica(PoliticaCredito politica) =>
+        Results.Ok(new { politica.DiasPlazo, politica.MontoMaximoPorCliente });
 
     [HttpGet]
     public async Task<IResult> ObtenerTodos(

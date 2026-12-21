@@ -1,6 +1,7 @@
 using Aplicacion.Abstracciones.Persistencia;
 using Aplicacion.Comun.CQRS;
 using Aplicacion.Comun.Resultados;
+using Aplicacion.Creditos;
 using Aplicacion.Ventas.Comun;
 using Aplicacion.Ventas.RegistrarVenta;
 using Dominio.Entidades.Creditos;
@@ -22,9 +23,12 @@ public sealed class ActualizarVentaCommandHandler(
     IRepositorioCredito creditos,
     IRepositorioCliente clientes,
     IRepositorioAsientoContable asientos,
-    IUnidadDeTrabajo uow
+    IUnidadDeTrabajo uow,
+    PoliticaCredito? politicaCredito = null
 ) : ICommandHandler<ActualizarVentaCommand>
 {
+    private readonly PoliticaCredito politica = (politicaCredito ?? new PoliticaCredito()).Normalizada();
+
     public async Task<Result> Handle(ActualizarVentaCommand command, CancellationToken ct = default)
     {
         var venta = await ventas.ObtenerPorIdAsync(command.Id, ct);
@@ -76,12 +80,21 @@ public sealed class ActualizarVentaCommandHandler(
                 command.Fecha
             );
 
+            if (esCredito)
+            {
+                var limite = await politica.ValidarLimiteAsync(creditos, clienteId!.Value, venta.Total, venta.Id, ct);
+                if (limite is not null)
+                {
+                    return Result.Fallo(limite);
+                }
+            }
+
             await asientos.AgregarAsync(ContabilidadVenta.CrearAsientoReverso(venta.Id, venta.NumeroFactura, metodoAnterior, totalAnterior, "Reverso por edicion"), ct);
             await asientos.AgregarAsync(ContabilidadVenta.CrearAsientoVenta(venta), ct);
 
             if (esCredito && credito is null)
             {
-                await creditos.AgregarAsync(Credito.Crear(venta.Id, clienteId!.Value, venta.UsuarioId, venta.Total, venta.Fecha.AddDays(RegistrarVentaCommandHandler.DiasPlazoCreditoPorDefecto), venta.Fecha), ct);
+                await creditos.AgregarAsync(Credito.Crear(venta.Id, clienteId!.Value, venta.UsuarioId, venta.Total, politica.CalcularVencimiento(venta.Fecha), venta.Fecha), ct);
             }
             else if (esCredito && credito is not null)
             {

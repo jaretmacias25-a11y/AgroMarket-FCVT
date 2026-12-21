@@ -30,6 +30,7 @@ public sealed class VentasController : ControllerBase
         {
             UsuarioId = User.ObtenerUsuarioId(),
             Fecha = esAdministrador ? command.Fecha : null,
+            FechaVencimientoCredito = esAdministrador ? command.FechaVencimientoCredito : null,
         }, cancellationToken);
 
         return result.EsExitoso
