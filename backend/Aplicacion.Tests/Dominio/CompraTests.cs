@@ -8,7 +8,7 @@ public sealed class CompraTests
     [Theory]
     [InlineData(EstadoCompra.Pendiente, EstadoCompra.Entregado, true)]
     [InlineData(EstadoCompra.Pendiente, EstadoCompra.Cancelado, true)]
-    [InlineData(EstadoCompra.Entregado, EstadoCompra.Cancelado, true)]
+    [InlineData(EstadoCompra.Entregado, EstadoCompra.Cancelado, false)]
     [InlineData(EstadoCompra.Entregado, EstadoCompra.Pendiente, false)]
     [InlineData(EstadoCompra.Cancelado, EstadoCompra.Entregado, false)]
     [InlineData(EstadoCompra.Cancelado, EstadoCompra.Pendiente, false)]

@@ -56,7 +56,7 @@ public sealed class RegistrarCompraCommandHandlerTests
     }
 
     [Fact]
-    public async Task Entregar_AumentaStockCreaMovimientoYAsiento_YCancelarLoRevierte()
+    public async Task Entregar_AumentaStockCreaMovimientoYAsiento_YYaNoSePuedeCancelar()
     {
         var producto = Producto.Crear("001", "Arroz", 1, 2, Guid.NewGuid(), stock: 4);
         var repoProductos = new RepositorioProductoFake(producto);
@@ -74,10 +74,10 @@ public sealed class RegistrarCompraCommandHandlerTests
 
         var cancelar = await handler.Handle(new CambiarEstadoCompraCommand(compra.Id, EstadoCompra.Cancelado), TestContext.Current.CancellationToken);
 
-        Assert.True(cancelar.EsExitoso);
-        Assert.Equal(4, producto.Stock);
-        Assert.Equal(2, movimientos.Movimientos.Count);
-        Assert.Equal(EstadoCompra.Cancelado, compra.Estado);
+        Assert.Equal("Compra.OperacionInvalida", cancelar.Error.Codigo);
+        Assert.Equal(9, producto.Stock);
+        Assert.Single(movimientos.Movimientos);
+        Assert.Equal(EstadoCompra.Entregado, compra.Estado);
     }
 
     [Fact]

@@ -6,8 +6,8 @@ using Dominio.Entidades.Compras;
 namespace Aplicacion.Compras.EliminarCompra;
 
 /// <summary>
-/// Las compras no se borran fisicamente: eliminar equivale a cancelarla,
-/// revirtiendo el inventario si ya habia sido entregada.
+/// Las compras no se borran fisicamente: eliminar equivale a cancelarla.
+/// Solo se puede con compras Pendientes; una compra entregada no se cancela.
 /// </summary>
 public sealed class EliminarCompraCommandHandler(ICommandHandler<CambiarEstadoCompraCommand> cambiarEstado) : ICommandHandler<EliminarCompraCommand>
 {

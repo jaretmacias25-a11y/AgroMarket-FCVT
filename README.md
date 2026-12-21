@@ -114,7 +114,7 @@ npm run build
 | Usuarios | `/api/usuarios` | Solo administrador. Siempre queda al menos un administrador activo. |
 | Inventario | `/api/productos`, `/api/categorias`, `/api/movimientos-inventario` | Código de barras único; los ajustes de stock quedan en el kardex. |
 | Ventas | `/api/ventas` | Descuenta stock; una venta a crédito exige cliente y abre su crédito con el plazo de la política de crédito. Cancelar devuelve el stock. |
-| Compras | `/api/compras` | Estados Pendiente → Entregado (suma stock) o Cancelado; Entregado → Cancelado (revierte). |
+| Compras | `/api/compras` | Estados Pendiente → Entregado (suma stock) o Cancelado. Entregado y Cancelado son finales; un error en una compra entregada se corrige con un ajuste de stock. |
 | Créditos | `/api/creditos`, `/api/clientes/{id}/abonos` | Abonos sin superar el saldo; un abono único se reparte entre los créditos del cliente; los créditos atrasados se marcan como vencidos. |
 | Clientes y proveedores | `/api/clientes`, `/api/proveedores` | Cédula y RUC únicos; con historial se bloquean o desactivan en lugar de eliminarse. |
 | Gastos | `/api/gastos` | Solo administrador; alimentan los reportes de ingresos y gastos y el flujo de caja. |

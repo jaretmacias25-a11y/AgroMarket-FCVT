@@ -91,7 +91,8 @@ public class Compra
 
     /// <summary>
     /// Cambia el estado respetando las transiciones permitidas:
-    /// Pendiente -> Entregado | Cancelado, Entregado -> Cancelado.
+    /// Pendiente -> Entregado | Cancelado. Entregado y Cancelado son estados finales: una compra
+    /// entregada ya ingreso al inventario y a la contabilidad, y un error se corrige con un ajuste de stock.
     /// </summary>
     public void CambiarEstado(EstadoCompra nuevoEstado)
     {
@@ -105,11 +106,16 @@ public class Compra
             throw new InvalidOperationException($"La compra ya se encuentra en estado {Estado}.");
         }
 
+        if (Estado == EstadoCompra.Entregado)
+        {
+            throw new InvalidOperationException(
+                "Una compra entregada ya ingreso al inventario y no puede cambiar de estado. Si hubo un error, use un ajuste de stock.");
+        }
+
         var permitido = (Estado, nuevoEstado) switch
         {
             (EstadoCompra.Pendiente, EstadoCompra.Entregado) => true,
             (EstadoCompra.Pendiente, EstadoCompra.Cancelado) => true,
-            (EstadoCompra.Entregado, EstadoCompra.Cancelado) => true,
             _ => false,
         };
 

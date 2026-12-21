@@ -10,7 +10,7 @@ namespace Aplicacion.Compras.CambiarEstadoCompra;
 /// <summary>
 /// CU-07 Cambiar estado de compra.
 /// - Pendiente -> Entregado: ingresa la mercaderia al inventario y registra el asiento contable.
-/// - Entregado -> Cancelado: revierte el ingreso de mercaderia y el asiento.
+/// - Entregado es final: no se puede cancelar una compra cuya mercaderia ya ingreso.
 /// - Pendiente -> Cancelado: solo cambia el estado.
 /// </summary>
 public sealed class CambiarEstadoCompraCommandHandler(
@@ -28,16 +28,11 @@ public sealed class CambiarEstadoCompraCommandHandler(
 
         try
         {
-            var estadoAnterior = compra.Estado;
             compra.CambiarEstado(command.Estado);
 
             if (command.Estado == EstadoCompra.Entregado)
             {
                 await IngresarMercaderiaAsync(compra, command.UsuarioId, cancellationToken);
-            }
-            else if (command.Estado == EstadoCompra.Cancelado && estadoAnterior == EstadoCompra.Entregado)
-            {
-                await RevertirMercaderiaAsync(compra, command.UsuarioId, cancellationToken);
             }
 
             await uow.GuardarCambiosAsync(cancellationToken);
@@ -66,23 +61,6 @@ public sealed class CambiarEstadoCompraCommandHandler(
         var asiento = AsientoContable.Crear($"Recepcion de compra {compra.Id}");
         asiento.AgregarDetalle(CuentasPredeterminadas.Inventario, compra.Total, 0);
         asiento.AgregarDetalle(CuentasPredeterminadas.ProveedoresPorPagar, 0, compra.Total);
-        await asientos.AgregarAsync(asiento, cancellationToken);
-    }
-
-    private async Task RevertirMercaderiaAsync(Compra compra, Guid? usuarioId, CancellationToken cancellationToken)
-    {
-        foreach (var detalle in compra.Detalles.Where(d => d.ProductoId.HasValue))
-        {
-            var producto = await productos.ObtenerPorIdAsync(detalle.ProductoId!.Value, cancellationToken)
-                ?? throw new InvalidOperationException("Un producto de la compra ya no existe.");
-
-            producto.DisminuirStock(detalle.Cantidad);
-            await movimientos.AgregarAsync(MovimientoInventario.CrearSalida(producto.Id, detalle.Cantidad, $"Cancelacion de compra {compra.Id}", usuarioId: usuarioId), cancellationToken);
-        }
-
-        var asiento = AsientoContable.Crear($"Cancelacion de compra {compra.Id}");
-        asiento.AgregarDetalle(CuentasPredeterminadas.ProveedoresPorPagar, compra.Total, 0);
-        asiento.AgregarDetalle(CuentasPredeterminadas.Inventario, 0, compra.Total);
         await asientos.AgregarAsync(asiento, cancellationToken);
     }
 
