@@ -7,6 +7,7 @@ import type { EstadoFiltroPeriodo } from '../../../../componentes/comunes/Filtro
 import type { Credito, PagoCredito } from '../../../../tipos/credito.tipos'
 import type { Cliente } from '../../../../tipos/cliente.tipos'
 import { useColecciones } from '../../../../hooks/useColecciones'
+import { serieVentas } from './serieVentas'
 import estilos from './Reporte.module.css'
 
 const fmt = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' })
@@ -31,20 +32,10 @@ export function ReporteAbonos({ filtro }: Props) {
 
   const totalRecuperado = filtrados.reduce((s, a) => s + a.monto, 0)
 
-  // Gráfica: abonos agrupados por día
-  const abonosPorDia = useMemo(() => {
-    const mapa: Record<string, number> = {}
-    filtrados.forEach(a => {
-      const dia = a.fecha.slice(0, 10)
-      mapa[dia] = (mapa[dia] ?? 0) + a.monto
-    })
-    return Object.entries(mapa)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([dia, total]) => ({
-        dia: new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: '2-digit' }).format(new Date(dia)),
-        total,
-      }))
-  }, [filtrados, creditos, clienteMap, todosAbonos])
+  // Total abonado por día (o por mes en períodos largos), con la fecha de Ecuador y los días sin abonos en $0
+  const serie = useMemo(
+    () => serieVentas(filtrados.map(a => ({ fecha: a.fecha, total: a.monto })), filtro),
+    [filtrados, filtro])
 
   const paginacion = usePaginacion(filtrados, 10)
 
@@ -52,14 +43,14 @@ export function ReporteAbonos({ filtro }: Props) {
     <div className={estilos.reporte}>
       {/* Gráfica */}
       <div className={estilos.panelGrafica}>
-        <h3>Abonos por día</h3>
+        <h3>{serie.porMes ? 'Abonos por mes' : 'Abonos por día'}</h3>
         <ResponsiveContainer width="100%" height={220}>
-          <BarChart data={abonosPorDia} margin={{ top: 5, right: 24, left: 0, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#edf0f3" />
-            <XAxis dataKey="dia" tick={{ fontSize: 11 }} />
+          <BarChart data={serie.datos} margin={{ top: 5, right: 24, left: 0, bottom: 5 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#edf0f3" vertical={false} />
+            <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} interval="preserveStartEnd" minTickGap={8} />
             <YAxis tick={{ fontSize: 11 }} tickFormatter={v => `$${v}`} />
-            <Tooltip formatter={(v) => fmt.format(Number(v))} />
-            <Bar dataKey="total" name="Abonado" fill="#0d6a55" radius={[4, 4, 0, 0]} />
+            <Tooltip formatter={(v) => fmt.format(Number(v))} labelFormatter={l => (serie.porMes ? 'Mes: ' : 'Día: ') + l} />
+            <Bar dataKey="total" name="Total abonado" fill="#0f6b57" radius={[3, 3, 0, 0]} maxBarSize={36} />
           </BarChart>
         </ResponsiveContainer>
       </div>
