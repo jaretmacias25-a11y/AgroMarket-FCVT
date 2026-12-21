@@ -14,6 +14,8 @@ import { FiltroPeriodo } from '../../../../componentes/comunes/FiltroPeriodo/Fil
 import { Paginacion } from '../../../../componentes/comunes/Paginacion/Paginacion'
 import { useColecciones } from '../../../../hooks/useColecciones'
 import { mensajeError } from '../../../../servicios/http'
+import { AbonoCliente } from '../../../../componentes/creditos/AbonoCliente/AbonoCliente'
+import { creditosAbiertos as conSaldo } from '../../../../componentes/creditos/AbonoCliente/repartirAbono'
 import estilos from './ListaCreditos.module.css'
 
 /* ------------------------------------------------------------------ */
@@ -140,6 +142,14 @@ export function ListaCreditos() {
 
   /* ---- Modal detalle ---- */
   const [creditoDetalle, setCreditoDetalle] = useState<Credito | null>(null)
+
+  /* ---- Abono único a todos los créditos del cliente ---- */
+  const [clienteAbono, setClienteAbono] = useState<Cliente | null>(null)
+  const abiertosPorCliente = useMemo(() => {
+    const mapa: Record<string, number> = {}
+    creditos.forEach(c => { if (conSaldo([c]).length) mapa[c.clienteId] = (mapa[c.clienteId] ?? 0) + 1 })
+    return mapa
+  }, [creditos])
 
   /* ---------------------------------------------------------------- */
   return (
@@ -310,6 +320,17 @@ export function ListaCreditos() {
                           <Icono nombre="mas" tamano={15} />
                         </button>
                       )}
+                      {credito.estado !== EstadoCredito.Pagado && cliente && (abiertosPorCliente[credito.clienteId] ?? 0) > 1 && (
+                        <button
+                          type="button"
+                          className={`${estilos.botonAccion} ${estilos.botonPago}`}
+                          title={`Abonar a todos los créditos del cliente (${abiertosPorCliente[credito.clienteId]})`}
+                          aria-label="Abonar a todos los créditos del cliente"
+                          onClick={() => setClienteAbono(cliente)}
+                        >
+                          <Icono nombre="creditos" tamano={15} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 )
@@ -401,6 +422,14 @@ export function ListaCreditos() {
           </div>
         )}
       </Modal>
+
+      {/* ---- Abono único del cliente ---- */}
+      <AbonoCliente
+        cliente={clienteAbono}
+        creditos={clienteAbono ? creditos.filter(c => c.clienteId === clienteAbono.id) : []}
+        onCerrar={() => setClienteAbono(null)}
+        onRegistrado={() => { void datos.recargar() }}
+      />
 
       {/* ---- Modal detalle ---- */}
       <Modal

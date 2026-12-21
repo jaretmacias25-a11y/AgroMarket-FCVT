@@ -15,6 +15,7 @@ import { Modal } from '../../../../componentes/comunes/Modal/Modal'
 import { Paginacion } from '../../../../componentes/comunes/Paginacion/Paginacion'
 import { useColecciones } from '../../../../hooks/useColecciones'
 import { mensajeError } from '../../../../servicios/http'
+import { AbonoCliente } from '../../../../componentes/creditos/AbonoCliente/AbonoCliente'
 import estilos from './ListaClientes.module.css'
 
 /* ------------------------------------------------------------------ */
@@ -52,6 +53,7 @@ export function ListaClientes() {
   const datos = useColecciones(['clientes', 'creditos', 'ventas'])
   const [clientes, setClientes] = useState<Cliente[]>([])
   useEffect(() => setClientes(datos.clientes), [datos.clientes])
+  const [clienteAbono, setClienteAbono] = useState<Cliente | null>(null)
 
   /* Mapas de acceso rápido */
   const creditosPorCliente = useMemo(() => {
@@ -336,6 +338,13 @@ export function ListaClientes() {
                         onClick={() => setClienteDetalle(cliente)}>
                         <Icono nombre="ojo" tamano={15} />
                       </button>
+                      {saldo > 0 && (
+                        <button type="button" className={`${estilos.botonAccion} ${estilos.botonAbonar}`}
+                          title="Abonar a los créditos del cliente" aria-label="Abonar"
+                          onClick={() => setClienteAbono(cliente)}>
+                          <Icono nombre="creditos" tamano={15} />
+                        </button>
+                      )}
                       <button type="button" className={estilos.botonAccion} title="Editar"
                         onClick={() => abrirEditar(cliente)}>
                         <Icono nombre="editar" tamano={15} />
@@ -368,6 +377,14 @@ export function ListaClientes() {
           onAnterior={paginacion.paginaAnterior}
         />
       </section>
+
+      {/* ---- Abono único del cliente ---- */}
+      <AbonoCliente
+        cliente={clienteAbono}
+        creditos={clienteAbono ? creditosPorCliente[clienteAbono.id] ?? [] : []}
+        onCerrar={() => setClienteAbono(null)}
+        onRegistrado={() => { void datos.recargar() }}
+      />
 
       {/* ---- Modal ver detalle ---- */}
       <Modal

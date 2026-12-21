@@ -118,6 +118,24 @@ with sync_playwright() as p:
     d.locator('input').first.fill('1'); d.get_by_role('button',name='Registrar pago').click()
     ok(aviso(pg,'Pago registrado correctamente'),'Abono válido registrado')
     ok(api(f'/creditos?clienteId={cli}',T)[0]['estado']=='Parcial','Abono: crédito pasa a Pago parcial')
+    # --- Abono único a varios créditos del cliente
+    maria=[c for c in api('/clientes',T) if c['nombre']=='María López'][0]['id']
+    crm=sorted([c for c in api(f'/creditos?clienteId={maria}',T) if c['saldoPendiente']>0],key=lambda c:c['fechaVencimiento'])
+    ok(len(crm)==2,f'Abono único: María tiene {len(crm)} créditos abiertos (esperado 2)')
+    ok(pg.locator('[title^="Abonar a todos los créditos del cliente"]').count()==0,'Créditos: el botón de abono único no sale para un cliente con un solo crédito')
+    pg.fill('input[placeholder="Nombre, cédula, correo o teléfono..."]','María'); pg.wait_for_timeout(500)
+    ok(pg.locator('[title^="Abonar a todos los créditos del cliente"]').count()>0,'Créditos: botón de abono único para un cliente con varios créditos')
+    menu(pg,'CLIENTES'); pg.fill('input[placeholder="Nombre, cédula o ID..."]','María'); pg.wait_for_timeout(500)
+    pg.locator('[title="Abonar a los créditos del cliente"]').first.click(); pg.wait_for_timeout(400)
+    d=dlg(pg); d.locator('#abono-monto').fill('999'); d.get_by_role('button',name='Registrar abono').click()
+    ok(aviso(pg,'no puede superar el saldo total'),'Abono único: monto mayor al saldo total muestra el error')
+    primero=crm[0]['saldoPendiente']; d.locator('#abono-monto').fill(f'{primero+1:.2f}'); pg.wait_for_timeout(300)
+    ok(d.get_by_text('Pagado',exact=True).count()==1,'Abono único: la vista previa marca como pagado el crédito que vence primero')
+    d.get_by_role('button',name='Registrar abono').click()
+    ok(aviso(pg,'registrado en 2 crédito'),'Abono único: registrado y repartido en 2 créditos')
+    crm2={c['id']:c for c in api(f'/creditos?clienteId={maria}',T)}
+    ok(crm2[crm[0]['id']]['estado']=='Cancelado' and crm2[crm[1]['id']]['saldoPendiente']==round(crm[1]['saldoPendiente']-1,2),
+       'Abono único: paga primero el que vence antes y el resto va al siguiente')
     # --- Clientes
     menu(pg,'CLIENTES'); pg.get_by_role('button',name='Nuevo cliente').click(); pg.wait_for_timeout(700)
     pg.fill('#cedula','123'); pg.fill('#nombre','Prueba Manual'); pg.get_by_role('button',name='Registrar cliente').click(); pg.wait_for_timeout(500)

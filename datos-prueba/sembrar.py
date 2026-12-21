@@ -188,6 +188,7 @@ def venta_credito(cliente, dias, abonos=()):
 venta_credito("Pedro Zambrano", 120)                                   # vencido sin pagos
 venta_credito("Rosa Mero", 75, [(2.00, "Abono inicial")])               # vencido con abono
 venta_credito("María López", 25, [(1.50, "Primer abono")])              # vence en ~5 días (aviso)
+venta_credito("María López", 3)                                        # segundo crédito: sirve para el abono único
 venta_credito("José Delgado", 10)                                      # vigente
 venta_credito("Carmen Vélez", 40)                                      # se paga completo abajo
 for c in req("GET", f"/creditos?clienteId={clientes['Carmen Vélez']}", token=adm):

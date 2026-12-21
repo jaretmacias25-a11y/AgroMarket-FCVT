@@ -69,3 +69,24 @@ export async function registrarPago(
   await http.post(`/creditos/${creditoId}/pagos`, { monto, observacion: observacion || null, metodoPago })
   return obtenerPorId(creditoId)
 }
+
+/** Parte de un abono que se aplicó a un crédito. */
+export interface AbonoAplicado {
+  creditoId: string
+  ventaId: string
+  montoAplicado: number
+  saldoRestante: number
+}
+
+/**
+ * Un solo abono del cliente que el backend reparte entre sus créditos abiertos,
+ * empezando por el que vence primero. Rechaza montos mayores al saldo total del cliente.
+ */
+export async function registrarAbonoCliente(
+  clienteId: string,
+  monto: number,
+  metodoPago: MetodoPago = MetodoPago.Efectivo,
+  observacion?: string,
+): Promise<AbonoAplicado[]> {
+  return http.post<AbonoAplicado[]>(`/clientes/${clienteId}/abonos`, { monto, metodoPago, observacion: observacion || null })
+}

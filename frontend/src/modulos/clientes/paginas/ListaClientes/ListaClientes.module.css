@@ -694,3 +694,5 @@
   }
 
 }
+.botonAbonar{ color:#0d7c72; }
+.botonAbonar:hover{ background:rgba(13,124,114,.10); }
