@@ -94,7 +94,7 @@ Abra `http://localhost:5173`. Si la API corre en otra dirección, copie `.env.ex
 ## Pruebas
 
 ```bash
-# Pruebas unitarias del backend (31 pruebas)
+# Pruebas unitarias del backend (44 pruebas)
 cd backend
 dotnet test Aplicacion.Tests
 
@@ -113,14 +113,32 @@ npm run build
 | Autenticación | `POST /api/auth/login` | Token JWT de 8 horas; contraseñas con hash PBKDF2. |
 | Usuarios | `/api/usuarios` | Solo administrador. Siempre queda al menos un administrador activo. |
 | Inventario | `/api/productos`, `/api/categorias`, `/api/movimientos-inventario` | Código de barras único; los ajustes de stock quedan en el kardex. |
-| Ventas | `/api/ventas` | Descuenta stock; una venta a crédito exige cliente y abre su crédito (30 días). Cancelar devuelve el stock. |
+| Ventas | `/api/ventas` | Descuenta stock; una venta a crédito exige cliente y abre su crédito con el plazo de la política de crédito. Cancelar devuelve el stock. |
 | Compras | `/api/compras` | Estados Pendiente → Entregado (suma stock) o Cancelado; Entregado → Cancelado (revierte). |
-| Créditos | `/api/creditos` | Abonos sin superar el saldo; los créditos atrasados se marcan como vencidos. |
+| Créditos | `/api/creditos`, `/api/clientes/{id}/abonos` | Abonos sin superar el saldo; un abono único se reparte entre los créditos del cliente; los créditos atrasados se marcan como vencidos. |
 | Clientes y proveedores | `/api/clientes`, `/api/proveedores` | Cédula y RUC únicos; con historial se bloquean o desactivan en lugar de eliminarse. |
 | Gastos | `/api/gastos` | Solo administrador; alimentan los reportes de ingresos y gastos y el flujo de caja. |
 
 Cada venta, compra recibida, abono y gasto genera su asiento contable sobre el plan de cuentas predeterminado
 (`Dominio/Entidades/Contabilidad/CuentasPredeterminadas.cs`).
+
+## Política de crédito
+
+El dueño define cuántos días tiene el cliente para pagar y cuánto puede deber como máximo. Se configura en el servidor,
+sin pantalla, y se aplica a los créditos **nuevos** (los anteriores conservan su fecha):
+
+| Variable | Qué controla | Valor por defecto |
+|---|---|---|
+| `PoliticaCredito__DiasPlazo` | Días para pagar un crédito (1 a 365) | `30` |
+| `PoliticaCredito__MontoMaximoPorCliente` | Deuda máxima por cliente; `0` = sin límite | `0` |
+
+- **Docker:** `CREDITO_DIAS_PLAZO=15 CREDITO_MONTO_MAXIMO=20 docker compose up -d api` (en PowerShell:
+  `$env:CREDITO_DIAS_PLAZO=15; $env:CREDITO_MONTO_MAXIMO=20; docker compose up -d api`).
+  Los datos de prueba se cargan sin límite; si se activa un máximo, hágalo después de cargarlos.
+- **Vercel:** en el proyecto de la API, *Settings → Environment Variables*, y luego volver a desplegar.
+
+Si una venta a crédito supera el máximo, el sistema la rechaza e indica cuánto crédito le queda al cliente; la pantalla
+de venta muestra el plazo, la deuda y el crédito disponible antes de confirmar.
 
 ## Nota de seguridad
 

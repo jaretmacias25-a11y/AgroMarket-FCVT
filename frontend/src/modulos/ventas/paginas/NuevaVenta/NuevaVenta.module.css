@@ -768,3 +768,21 @@
   z-index: 2;
   pointer-events: none;
 }
+
+/* Condiciones del crédito (plazo y monto máximo que definió el dueño) */
+.condicionesCredito {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-borde);
+  border-left: 4px solid var(--color-acento-primario);
+  border-radius: var(--radio-sm);
+  background: #f8fafb;
+  font-size: .84rem;
+}
+.condicionesCredito p { margin: 0; }
+.condicionesExcedidas {
+  border-left-color: var(--color-error);
+  background: var(--color-error-fondo, #fff1f0);
+}

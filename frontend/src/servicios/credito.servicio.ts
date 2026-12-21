@@ -90,3 +90,14 @@ export async function registrarAbonoCliente(
 ): Promise<AbonoAplicado[]> {
   return http.post<AbonoAplicado[]>(`/clientes/${clienteId}/abonos`, { monto, metodoPago, observacion: observacion || null })
 }
+
+/** Política de crédito que definió el dueño (se configura en el servidor). */
+export interface PoliticaCredito {
+  diasPlazo: number
+  /** null = sin límite de deuda por cliente */
+  montoMaximoPorCliente: number | null
+}
+
+export async function obtenerPolitica(): Promise<PoliticaCredito> {
+  return http.get<PoliticaCredito>('/creditos/politica')
+}

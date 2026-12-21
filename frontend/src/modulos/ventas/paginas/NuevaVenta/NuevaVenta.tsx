@@ -10,6 +10,8 @@ import type { Cliente } from '../../../../tipos/cliente.tipos'
 import * as productoServicio from '../../../../servicios/producto.servicio'
 import * as clienteServicio from '../../../../servicios/cliente.servicio'
 import * as ventaServicio from '../../../../servicios/venta.servicio'
+import * as creditoServicio from '../../../../servicios/credito.servicio'
+import type { PoliticaCredito } from '../../../../servicios/credito.servicio'
 import { useCarritoVenta } from '../../hooks/useCarritoVenta'
 import { Icono } from '../../../../componentes/comunes/Icono/Icono'
 import { mensajeError } from '../../../../servicios/http'
@@ -126,6 +128,31 @@ export function NuevaVenta() {
   useEffect(() => {
     clienteServicio.obtenerTodos().then(setTodosClientes)
   }, [])
+
+  /* ---- Política de crédito del dueño: plazo y deuda máxima por cliente ---- */
+  const [politica, setPolitica] = useState<PoliticaCredito | null>(null)
+  const [deudaCliente, setDeudaCliente] = useState<number | null>(null)
+  useEffect(() => {
+    creditoServicio.obtenerPolitica().then(setPolitica).catch(() => setPolitica(null))
+  }, [])
+  useEffect(() => {
+    if (!esCredito || !clienteSeleccionado) { setDeudaCliente(null); return }
+    let vigente = true
+    creditoServicio.obtenerPorCliente(clienteSeleccionado.id).then(lista => {
+      if (!vigente) return
+      // Al editar, el crédito de esta misma venta no cuenta como deuda previa
+      const deuda = lista
+        .filter(c => c.montoTotal - c.montoPagado > 0 && c.ventaId !== id)
+        .reduce((s, c) => s + Math.round((c.montoTotal - c.montoPagado) * 100), 0) / 100
+      setDeudaCliente(deuda)
+    }).catch(() => vigente && setDeudaCliente(null))
+    return () => { vigente = false }
+  }, [esCredito, clienteSeleccionado, id])
+  const maximoCredito = politica?.montoMaximoPorCliente ?? null
+  const creditoDisponible = maximoCredito !== null && deudaCliente !== null
+    ? Math.max(0, Math.round((maximoCredito - deudaCliente) * 100) / 100)
+    : null
+  const superaLimite = esCredito && creditoDisponible !== null && carrito.totalVenta > creditoDisponible + 0.001
 
   /* ---- Buscador de productos ---- */
   useEffect(() => {
@@ -323,6 +350,8 @@ export function NuevaVenta() {
                                                    e.cliente = 'Selecciona un cliente de la lista.'
     if (esCredito && clienteSeleccionado?.bloqueado)
                                                    e.cliente = 'El cliente está bloqueado y no puede comprar a crédito.'
+    else if (superaLimite)
+      e.cliente = `La venta supera el crédito disponible del cliente (${fmt.format(creditoDisponible ?? 0)}).`
     setErroresVenta(e)
     return Object.keys(e).length === 0
   }
@@ -751,6 +780,25 @@ export function NuevaVenta() {
               onClick={registrarClienteRapido} disabled={guardandoCliente}>
               {guardandoCliente ? 'Registrando...' : 'Registrar y continuar'}
             </button>
+          </div>
+        )}
+
+        {/* Condiciones del crédito según la política del dueño */}
+        {esCredito && politica && (
+          <div className={`${estilos.condicionesCredito} ${superaLimite ? estilos.condicionesExcedidas : ''}`} role="status">
+            <p>
+              <strong>Plazo:</strong> {politica.diasPlazo} días — vence el{' '}
+              {new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: '2-digit', year: 'numeric' })
+                .format(new Date(Date.now() + politica.diasPlazo * 86_400_000))}
+            </p>
+            {maximoCredito !== null && (
+              <p>
+                <strong>Máximo por cliente:</strong> {fmt.format(maximoCredito)}
+                {clienteSeleccionado && deudaCliente !== null && (
+                  <> · Debe {fmt.format(deudaCliente)} · <strong>Disponible: {fmt.format(creditoDisponible ?? 0)}</strong></>
+                )}
+              </p>
+            )}
           </div>
         )}
 
