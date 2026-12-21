@@ -117,6 +117,7 @@ export function NuevaCompra() {
 
   /* ---- Campos del formulario ---- */
   const [proveedorId, setProveedorId]     = useState('')
+  const [proveedorOriginal, setProveedorOriginal] = useState('')
   const [fechaRegistro, setFechaRegistro] = useState(ahoraLocal())
   const [fechaEntrega, setFechaEntrega]   = useState('')
   const [lineas, setLineas]               = useState<LineaCompra[]>([nuevaLinea()])
@@ -153,6 +154,7 @@ export function NuevaCompra() {
       try {
         const compra = await compraServicio.obtenerPorId(id!)
         setProveedorId(compra.proveedorId)
+        setProveedorOriginal(compra.proveedorId)
         setFechaRegistro(compra.fecha ? new Date(compra.fecha).toISOString().slice(0, 16) : ahoraLocal())
         setFechaEntrega(soloFecha(compra.fechaEntrega))
         setLineas(
@@ -317,7 +319,8 @@ export function NuevaCompra() {
               disabled={guardando}
             >
               <option value="">Selecciona un proveedor</option>
-              {proveedores.map(p => (
+              {/* Los inactivos no se ofrecen; al editar se conserva el proveedor que ya tenía la compra */}
+              {proveedores.filter(p => p.activo || p.id === proveedorOriginal).map(p => (
                 <option key={p.id} value={p.id}>
                   {p.nombre}{!p.activo ? ' (inactivo)' : ''}
                 </option>
@@ -526,7 +529,7 @@ export function NuevaCompra() {
             <span className={estilos.badgePendiente}>Pendiente</span>
           </div>
           <div className={estilos.resumenFila}>
-            <span>Líneas</span>
+            <span title="Cantidad de productos distintos en la compra (cada fila de la lista)">Productos en la compra</span>
             <strong>{lineas.length}</strong>
           </div>
           <div className={estilos.resumenFila}>

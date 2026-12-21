@@ -20,7 +20,11 @@ public sealed class ActualizarCompraCommandHandler(
         var compra = await compras.ObtenerPorIdAsync(command.Id, cancellationToken);
         if (compra is null) return Result.Fallo(new Error("Compra.NoEncontrada", "La compra indicada no existe."));
         if (command.Detalles is null || command.Detalles.Count == 0) return Result.Fallo(new Error("Compra.SinDetalles", "La compra debe tener al menos un detalle."));
-        if (await proveedores.ObtenerPorIdAsync(command.ProveedorId, cancellationToken) is null) return Result.Fallo(new Error("Proveedor.NoEncontrado", "El proveedor indicado no existe."));
+        var proveedor = await proveedores.ObtenerPorIdAsync(command.ProveedorId, cancellationToken);
+        if (proveedor is null) return Result.Fallo(new Error("Proveedor.NoEncontrado", "El proveedor indicado no existe."));
+        // Una compra que ya era de un proveedor hoy inactivo se puede corregir, pero no pasarla a otro inactivo
+        if (!proveedor.Activo && proveedor.Id != compra.ProveedorId)
+            return Result.Fallo(new Error("Proveedor.Inactivo", "El proveedor indicado esta desactivado."));
 
         foreach (var detalle in command.Detalles)
         {
